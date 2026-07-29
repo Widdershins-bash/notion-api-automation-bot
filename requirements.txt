@@ -1,0 +1,5 @@
+notion-client
+python-dotenv
+ollama
+ttkbootstrap
+pytest

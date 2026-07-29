@@ -161,9 +161,19 @@ def test_create_entry_auto_fills_date_when_llm_omits_it(mock_notion, config, fak
 def test_create_entry_unknown_property_returns_error_string_not_raise(mock_notion, config, fake_schema):
     mock_notion.get_schema.return_value = fake_schema
 
-    result = tool_create_entry(mock_notion, config, properties={"Nonexistent": "x"})
+    result = tool_create_entry(mock_notion, config, properties={"Meal": "Toast", "Nonexistent": "x"})
 
     assert result.startswith("Error:")
+    mock_notion.create_entry.assert_not_called()
+
+
+def test_create_entry_missing_title_returns_error_and_skips_notion(mock_notion, config, fake_schema):
+    mock_notion.get_schema.return_value = fake_schema
+
+    result = tool_create_entry(mock_notion, config, properties={"Calories": 100})
+
+    assert result.startswith("Error:")
+    assert "Meal" in result
     mock_notion.create_entry.assert_not_called()
 
 
@@ -171,7 +181,7 @@ def test_create_entry_notion_service_error_returns_error_string(mock_notion, con
     mock_notion.get_schema.return_value = fake_schema
     mock_notion.create_entry.side_effect = NotionServiceError("boom")
 
-    result = tool_create_entry(mock_notion, config, properties={"Calories": 100})
+    result = tool_create_entry(mock_notion, config, properties={"Meal": "Toast", "Calories": 100})
 
     assert result == "Error: boom"
 

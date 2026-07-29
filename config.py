@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 AUTO_WRITE = "auto"
 PREVIEW_CONFIRM = "preview"
-DEFAULT_MODE = PREVIEW_CONFIRM
+DEFAULT_MODE = AUTO_WRITE
 
 DEFAULT_OLLAMA_MODEL = "qwen2.5:7b-instruct"
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"

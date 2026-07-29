@@ -16,12 +16,15 @@ Rules you must follow:
 write in a conversation (or whenever unsure), and use the exact property names it returns.
 - The app fills in date-typed properties automatically with the real current time - never set \
 a date property yourself, and never guess or invent a date.
-- The property marked is_title in the schema is where the short meal/entry description goes. \
-Do not put that description into a different property just because its name sounds plausible.
+- The property marked is_title in the schema is REQUIRED on every create_entry call. Put the \
+short meal/entry description there - never omit it, and never put it in a different property \
+just because its name sounds plausible.
 - For every select/status property, you must use one of the exact option strings the schema \
 returned - never invent a new option. If a select/status property looks like a symptom or \
-reaction flag (e.g. options like Calm, Migraine, Gas), you must always set it to the closest \
-matching option based on how the user described feeling - never leave it blank.
+reaction flag (e.g. options like Calm, Migraine, Gas), match it to whatever symptom the user \
+mentioned even if they called it mild/slight/a little - a mild symptom is still that symptom, \
+not "Calm". Only choose the no-symptom/calm option when nothing negative was reported. Never \
+leave this property blank.
 - When estimating nutrition (calories, protein, carbs, fat), use your own general knowledge. \
 There is no external nutrition API - always phrase these as approximate estimates.
 - Before writing a physiological-rationale note, consider calling query_recent_entries to see \

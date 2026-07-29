@@ -63,6 +63,18 @@ def _apply_auto_date_fields(schema: dict[str, Any], properties: dict[str, Any]) 
     return result
 
 
+def _require_title(schema: dict[str, Any], properties: dict[str, Any]) -> None:
+    # The model sometimes drops the title/entry property entirely (or puts the food
+    # description somewhere else) - catch that here and force a retry with a specific
+    # error rather than silently creating an entry with no meal description at all.
+    title_name = next((name for name, prop in schema.items() if prop.get("type") == "title"), None)
+    if title_name and title_name not in properties:
+        raise ValueError(
+            f"Missing required title property '{title_name}' - every entry needs the short "
+            f"food/meal description there. Retry create_entry including '{title_name}'."
+        )
+
+
 def translate_properties(schema: dict[str, Any], properties: dict[str, Any]) -> dict[str, Any]:
     translated = {}
     for name, value in properties.items():
@@ -129,6 +141,7 @@ def tool_create_entry(
     **_: Any,
 ) -> str:
     schema = _cached_schema(notion, config.notion_data_source_id)
+    _require_title(schema, properties)
     properties = _apply_auto_date_fields(schema, properties)
     translated = translate_properties(schema, properties)
     page = notion.create_entry(config.notion_data_source_id, translated, note_text=note_text)
@@ -235,12 +248,17 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "exact property names (from get_database_schema) to plain values - a string "
                 "for title/rich_text properties, one of the exact option strings for select/"
                 "status properties, a number for number properties, true/false for checkboxes. "
-                "Do not include date-typed properties - the app fills those in automatically "
-                "with the real current time. If the schema has a select/status property that "
-                "looks like a symptom or reaction flag (e.g. options such as Calm, Migraine, "
-                "Gas), you must always set it to the closest matching option based on how the "
-                "user described feeling - never leave it blank. Optionally attach a short note "
-                "as rich text."
+                "The property marked is_title is REQUIRED and MUST be included every time - put "
+                "the short food/meal description there, never omit it and never put it in a "
+                "different property instead. Do not include date-typed properties - the app "
+                "fills those in automatically with the real current time. If the schema has a "
+                "select/status property that looks like a symptom or reaction flag (e.g. "
+                "options such as Calm, Migraine, Gas), you must always set it to whichever "
+                "option matches a symptom the user mentioned, even if they described it as "
+                "mild/slight/a little - a mild symptom is still that symptom, not 'Calm'. Only "
+                "use the no-symptom/calm option when the user reports no negative symptom at "
+                "all. Never leave this property blank. Optionally attach a short note as rich "
+                "text."
             ),
             "parameters": {
                 "type": "object",

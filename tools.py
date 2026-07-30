@@ -55,7 +55,10 @@ def _property_summary(prop: dict[str, Any]) -> dict[str, Any]:
 def _apply_auto_date_fields(schema: dict[str, Any], properties: dict[str, Any]) -> dict[str, Any]:
     # Date properties are always stamped with the real time here, not left to the model -
     # small local models don't reliably carry a get_current_datetime result into a later call.
-    now_iso = datetime.now().isoformat()
+    # astimezone() attaches the local UTC offset explicitly - without it, isoformat() emits a
+    # naive string that Notion interprets as UTC, silently shifting the displayed time by the
+    # local offset (e.g. 1:43pm local getting written/shown as 8:43am).
+    now_iso = datetime.now().astimezone().isoformat()
     result = {name: value for name, value in properties.items() if schema.get(name, {}).get("type") != "date"}
     for name, prop in schema.items():
         if prop.get("type") == "date":
@@ -98,7 +101,7 @@ def _safe(fn: Callable[..., str]) -> Callable[..., str]:
 
 @_safe
 def tool_get_current_datetime(notion: NotionService, config: Config, **_: Any) -> str:
-    now = datetime.now()
+    now = datetime.now().astimezone()
     return json.dumps({"iso_datetime": now.isoformat(), "weekday": now.strftime("%A")})
 
 
